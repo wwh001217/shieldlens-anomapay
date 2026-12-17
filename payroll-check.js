@@ -61,7 +61,7 @@
     // Null-prototype maps: a recipient literally named "__proto__" or
     // "constructor" must not vanish into Object.prototype.
     var totals = Object.create(null), seen = Object.create(null),
-        duplicates = [], invalid = [];
+        duplicates = [], invalid = [], count = 0;
     var recipientCount = Object.create(null);
     var exactTotals = Object.create(null);
     if (!Array.isArray(rows)) rows = [];
@@ -72,6 +72,7 @@
       if (!to && !amt) return; // blank row: not counted, not invalid
       var parsed = parseAmount(amt);
       if (!to || !parsed) { invalid.push(i); return; }
+      count++;
       totals[parsed.asset] = (totals[parsed.asset] || 0) + parsed.value;
       exactTotals[parsed.asset] = addDecimal(exactTotals[parsed.asset], parsed.decimal);
       recipientCount[to.toLowerCase()] = (recipientCount[to.toLowerCase()] || 0) + 1;
@@ -84,10 +85,6 @@
     var repeatRecipients = Object.keys(recipientCount).filter(function (k) {
       return recipientCount[k] > 1;
     });
-    var count = rows.filter(function (r, i) {
-      return Array.isArray(r) && String(r[0] || '').trim() &&
-        parseAmount(String(r[1] || '')) && invalid.indexOf(i) < 0;
-    }).length;
     return {
       count: count, totals: totals, duplicates: duplicates,
       repeatRecipients: repeatRecipients, invalid: invalid,

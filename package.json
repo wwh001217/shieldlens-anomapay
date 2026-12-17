@@ -1,1 +1,15 @@
-{"description":"ShieldLens — see what an AnomaPay shielded payment hides (BNB Chain Privacy Hackathon, AnomaPay track)","license":"MIT","name":"shieldlens","private":true,"scripts":{"demo":"cd sdk && npm run demo","serve":"python3 -m http.server 8000","test":"node --test 'tests/*.test.mjs'"},"version":"1.1.0"}
+{
+  "description": "ShieldLens \u2014 see what an AnomaPay shielded payment hides (BNB Chain Privacy Hackathon, AnomaPay track)",
+  "license": "MIT",
+  "name": "shieldlens",
+  "private": true,
+  "scripts": {
+    "demo": "cd sdk && npm run demo",
+    "serve": "python3 -m http.server 8000",
+    "test": "node --test 'tests/*.test.mjs'"
+  },
+  "version": "1.1.0",
+  "engines": {
+    "node": ">=22"
+  }
+}
