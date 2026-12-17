@@ -29,11 +29,62 @@ In Node: `const pay = require('./pay-address.js')`.
 | `secp256k1PublicKey(priv32)` | `Uint8Array(33)` | Compressed public key. Not constant-time, not audited — demo keys only. |
 | `crc32(bytes)` / `base58Encode` / `base58Decode` | — | Primitives, exported for reuse/testing. |
 
+## Signed disclosure receipts (`signed-receipt.js`)
+
+```js
+const issuer = await ShieldLensReceipt.generateIssuerKey(); // Ed25519, non-extractable private key
+const receipt = await ShieldLensReceipt.signReceipt(
+  { recipient, amount, memo, salt, commitment }, issuer, 'Acme Finance');
+const v = await ShieldLensReceipt.verifyReceipt(receipt);
+// v: { ok, commitmentOk, signatureOk, fingerprint, issuerName, alg, errors }
+```
+
+v2 receipts are signed over a domain-separated, array-encoded payload
+(Ed25519; ECDSA P-256 fallback, labelled in `issuer.alg`). Unknown
+fields and altered `verify` notes are rejected. Unsigned v1 receipts
+report `consistencyOk: true` but `ok: false` — consistency is not
+authenticity, and a stripped/downgraded v2 receipt never returns
+`ok: true`. `v` also carries `consistencyOk`.
+Trust an issuer only if `v.fingerprint` matches a fingerprint obtained
+out of band — a signature proves who issued the receipt, not delivery.
+
+## Payment request links (`payment-link.js`)
+
+```js
+const link = ShieldLensPayLink.buildPaymentLink(
+  { baseUrl, payAddress, amount: '100 USDT', memo: 'rent' });
+// https://…/#pay=<addr>&amount=100%20USDT&memo=rent  (fragment: never sent to a server)
+const req = ShieldLensPayLink.parsePaymentLink(link); // { payAddress, amount, memo, addressStrict }
+```
+
+Building refuses non-strict addresses; parsing a crafted-address link
+returns `addressStrict: false` so UIs can warn instead of paying.
+Amounts accept proper thousands grouping only (`2,500` yes, `2,50`
+no — never a silent 100x misread). In the browser, load
+`pay-address.js` before `payment-link.js` (it uses the strict
+validator); in Node it requires the sibling module itself.
+
+## Payroll batch checks (`payroll-check.js`)
+
+```js
+const s = ShieldLensPayroll.summarizeBatch([
+  ['alice.pay', '2,500 USDT', 'December salary'],
+  ['bob.pay', '1,800 USDT', 'December salary']
+]);
+// s: { count, totals, duplicates, repeatRecipients, invalid, totalText }
+// totalText uses exact BigInt decimal arithmetic (no float rounding).
+ShieldLensPayroll.parseAmount('2,50 USDT'); // null — bad grouping
+```
+
+Types: `pay-address.d.ts` covers the Pay Address module; the other
+modules are plain JS with the shapes documented above.
+
 ## Embedding the explainer
 
 Deep links pre-drive the demo (screenshots, onboarding, support answers):
 `?scenario=payroll|gift|agent`, `?shield=1&view=obs|rec|aud`,
-`?pay=sample|generate`. Example:
+`?pay=sample|generate`, and payment-request fragments
+`#pay=<PayAddress>&amount=…&memo=…`. Example:
 `https://wwh001217.github.io/shieldlens-anomapay/?shield=1&view=aud`
 
 ## Extending toward real payments
@@ -49,6 +100,6 @@ this module against it. When endpoints open, the integration point is the
 ## Tests
 
 ```bash
-npm test                    # 14 tests; SDK cross-check needs sdk/ deps
+npm test                    # 61 tests; SDK cross-check needs sdk/ deps
 cd sdk && npm ci --ignore-scripts && cd .. && npm test
 ```
