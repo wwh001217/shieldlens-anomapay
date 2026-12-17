@@ -174,3 +174,17 @@ test('cross-validation against official @anomaorg/anoma-app-sdk', async (t) => {
     }
   }
 });
+
+test('encodePayAddress rejects non-Uint8Array segments; base58Decode capped', () => {
+  const seg = new Uint8Array(33); seg[0] = 2;
+  const keys = {
+    authorityPublicKey: seg, discoveryPublicKey: seg,
+    encryptionPublicKey: seg, nullifierKeyCommitment: new Uint8Array(32)
+  };
+  assert.equal(typeof pay.encodePayAddress(keys), 'string');
+  assert.throws(() => pay.encodePayAddress(
+    { ...keys, authorityPublicKey: 'A'.repeat(33) }), /Uint8Array/);
+  assert.throws(() => pay.encodePayAddress(
+    { ...keys, authorityPublicKey: Array(33).fill(258) }), /Uint8Array/);
+  assert.equal(pay.base58Decode('1'.repeat(5000)), null);
+});
