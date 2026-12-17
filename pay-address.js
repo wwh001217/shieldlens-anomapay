@@ -215,6 +215,32 @@
 
   function isValidPayAddress(str) { return decodePayAddress(str) !== null; }
 
+  // SDK isValidPayAddress checks only length + CRC32. A crafted address
+  // with garbage "public keys" passes it. Strict validation additionally
+  // requires each compressed key to be a real secp256k1 point:
+  // prefix 02/03, x < p, and x^3+7 a quadratic residue mod p.
+  function isOnCurvePublicKey(pub) {
+    if (!pub || pub.length !== 33 || (pub[0] !== 2 && pub[0] !== 3)) return false;
+    var x = bytesToBigInt(pub.slice(1));
+    if (x >= P) return false;
+    var rhs = mod(mod(x * x) * x + 7n);
+    var e = (P - 1n) / 2n, base = rhs, r = 1n;
+    while (e > 0n) {
+      if (e & 1n) r = mod(r * base);
+      base = mod(base * base);
+      e >>= 1n;
+    }
+    return r === 1n;
+  }
+
+  /** Format-valid AND all three public keys are real curve points. */
+  function isStrictlyValidPayAddress(str) {
+    var d = decodePayAddress(str);
+    return !!d && isOnCurvePublicKey(d.authorityPublicKey)
+      && isOnCurvePublicKey(d.discoveryPublicKey)
+      && isOnCurvePublicKey(d.encryptionPublicKey);
+  }
+
   function randomBytes32() {
     var b = new Uint8Array(32);
     global.crypto.getRandomValues(b);
@@ -272,6 +298,8 @@
     encodePayAddress: encodePayAddress,
     decodePayAddress: decodePayAddress,
     isValidPayAddress: isValidPayAddress,
+    isOnCurvePublicKey: isOnCurvePublicKey,
+    isStrictlyValidPayAddress: isStrictlyValidPayAddress,
     generatePayAddress: generatePayAddress
   };
 

@@ -10,7 +10,7 @@ explainer + onboarding tool that lets anyone *see* what an
 hides, what it doesn't, and how selective disclosure keeps it auditable —
 in under a minute, with no wallet and no funds at risk.
 
-**Live demo:** `<DEMO_URL>` · **Video:** `<VIDEO_URL>` · **X thread:** `<X_URL>`
+**Live demo:** https://wwh001217.github.io/shieldlens-anomapay/ · **Code:** https://github.com/wwh001217/shieldlens-anomapay · Video / X thread: coming before submission
 
 <!-- After deployment: ./scripts/capture-screenshots.sh, then embed
      docs/screenshots/1-landing-payroll.png, 2-observer-view.png,
@@ -84,8 +84,14 @@ re-encode byte-for-byte — and vice versa. Plus known-vector secp256k1,
 tamper, garbage-input, and uniqueness tests:
 
 ```bash
-npm test        # 7 tests; SDK cross-check activates once sdk/ deps install
+npm test        # 14 tests; SDK cross-check activates once sdk/ deps install
 ```
+
+Validation goes one step beyond the SDK: `isStrictlyValidPayAddress`
+also requires all three public keys to be real secp256k1 points, so a
+crafted address with garbage keys and a correct CRC32 — which the SDK's
+length+CRC check accepts — is flagged "do not pay". Developer API and
+embedding guide: [docs/API.md](docs/API.md) (types in `pay-address.d.ts`).
 
 Keyring / Pay Address derivation is pure JS and runs offline; `initSdk()`
 (WASM proving bindings) is only needed for resource/proving operations.
@@ -109,7 +115,7 @@ Zero funds, nothing signed, no backend contacted.
   `prefers-reduced-motion` respected.
 - Security hygiene: all user input is HTML-escaped before rendering;
   nothing leaves the browser; no analytics, no external requests.
-- Performance: two static files (~36 KB total), no build step, works from
+- Performance: two static files (~40 KB total), no build step, works from
   `file://` or any static host; deep-link states (`?shield=1&view=aud`,
   `?pay=generate`) for sharing and screenshots.
 
