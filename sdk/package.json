@@ -1,0 +1,9 @@
+{
+  "name": "shieldlens-sdk-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "B-level AnomaPay SDK integration: real Pay Address generation/validation, zero funds",
+  "scripts": { "demo": "node pay-address-demo.mjs" },
+  "dependencies": { "@anomaorg/anoma-app-sdk": "2.0.1" }
+}
