@@ -54,6 +54,29 @@ which is the first step to adoption.
    shielded payments *can't* hide (timing/amount correlation, address
    reuse, counterparty, network metadata) are stated, not buried.
 
+Depth beyond the basics, each labelled simulation vs real:
+
+- **Conservation (ARM delta):** the observer view explains the public
+  trio — nullifiers, commitments, and a delta proving inputs − outputs
+  = 0 per asset without revealing amounts (schematic here; Pedersen
+  commitments in the real resource machine) — plus why the *effective*
+  anonymity set grows with pool size and time shielded.
+- **Witness data flow:** proving is zero-knowledge to the verifier, but
+  the prover holds the witness. The trust section traces
+  browser → transaction/proving service (sees metadata, cannot steal)
+  → chain (nullifiers/commitments/proof only).
+- **Disclosure tiers:** single-payment receipt vs incoming/full viewing
+  keys (permanent, irrevocable) vs spending key (never) — disclose
+  narrowly, in the spirit of Zcash ZIP 311. AnomaPay has no native
+  viewing-key disclosure surface today; receipts fill that gap.
+- **Enterprise payroll checks** (`payroll-check.js`, unit-tested):
+  live duplicate-row double-pay warnings, per-asset batch totals for
+  budget reconciliation, role separation (preparer ≠ approver), and
+  "privacy ≠ tax exemption".
+- **Quantified behaviour leaks:** Railgun pool measurements
+  (arXiv:2606.25926) linked 17.65% of withdrawals to deposits via
+  timing/amount/graph heuristics — behaviour breaks before cryptography.
+
 ## Real AnomaPay integration
 
 Two layers, both real, both tested:
@@ -84,7 +107,7 @@ re-encode byte-for-byte — and vice versa. Plus known-vector secp256k1,
 tamper, garbage-input, and uniqueness tests:
 
 ```bash
-npm test        # 14 tests; SDK cross-check activates once sdk/ deps install
+npm test        # 20 tests; SDK cross-check activates once sdk/ deps install
 ```
 
 Validation goes one step beyond the SDK: `isStrictlyValidPayAddress`
@@ -115,7 +138,7 @@ Zero funds, nothing signed, no backend contacted.
   `prefers-reduced-motion` respected.
 - Security hygiene: all user input is HTML-escaped before rendering;
   nothing leaves the browser; no analytics, no external requests.
-- Performance: two static files (~40 KB total), no build step, works from
+- Performance: three static files (~53 KB total), no build step, works from
   `file://` or any static host; deep-link states (`?shield=1&view=aud`,
   `?pay=generate`) for sharing and screenshots.
 

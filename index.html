@@ -69,6 +69,13 @@ and how selective disclosure keeps it auditable — in under a minute, no wallet
 <p id="story" class="muted"></p>
 <div id="rows" aria-label="Payments to shield"></div>
 <div class="tabs"><button class="ghost" id="addRow">+ Add payment</button></div>
+<p id="batchCheck" aria-live="polite"></p>
+<details><summary>Enterprise payroll hygiene (roles &amp; compliance)</summary>
+<ul class="tight">
+<li><b>Role separation:</b> Finance prepares the batch, an Owner approves + signs, an Auditor gets read-only disclosure, employees see only their own pay. Preparer ≠ approver — one compromised account must not both create and release payroll.</li>
+<li><b>Batch checks before signing:</b> duplicate rows (double-pay is the #1 payroll accident), per-asset totals reconciled against budget, then a single authorization. ShieldLens flags duplicates and totals live above.</li>
+<li><b>Privacy ≠ tax exemption:</b> shielded payroll hides salaries from the public and colleagues, not from tax authorities — reporting, payslips and data-protection duties still apply, and funds are typically screened before entering the pool.</li>
+</ul></details>
 <details><summary>Import payroll CSV (recipient,amount,memo — one per line)</summary>
 <textarea id="csv" rows="4" placeholder="alice.pay,2500 USDT,December salary&#10;bob.pay,1800 USDT,December salary" aria-label="CSV payments"></textarea>
 <button class="ghost" id="csvBtn">Import CSV</button></details>
@@ -84,7 +91,11 @@ and how selective disclosure keeps it auditable — in under a minute, no wallet
 <button class="ghost viewBtn" data-v="aud" aria-pressed="false">🧾 Auditor (selective disclosure)</button>
 </div>
 <div id="obs"><p>Anyone scanning the chain sees only commitments — no names, no amounts, no memos:</p><div id="obsList"></div>
-<p><span class="pill hide">sender hidden</span><span class="pill hide">amount hidden</span><span class="pill hide">recipient hidden</span><span class="pill hide">memo hidden</span></p></div>
+<p><span class="pill hide">sender hidden</span><span class="pill hide">amount hidden</span><span class="pill hide">recipient hidden</span><span class="pill hide">memo hidden</span></p>
+<div class="card" style="margin:12px 0"><b>Conservation without disclosure (the ARM “delta” idea)</b>
+<p class="muted" id="deltaText"></p>
+<p class="muted">In Anoma's resource machine the public record of a shielded transfer is a trio: <b>nullifiers</b> (old resources were spent, not which), <b>commitments</b> (new resources exist, not what they hold), and a <b>delta</b> — a Pedersen commitment proving inputs − outputs = 0 per asset kind, so no money is created from nothing, without revealing any amount. This demo's SHA-256 commitments simulate the hiding half; the delta is shown schematically, not computed.</p>
+<p class="muted"><b>Anonymity set:</b> your real cover is everyone else in the pool. The <i>effective</i> set grows as the pool grows and the longer funds stay shielded — a payroll batch entering together gives members cover for each other, while shielding and unshielding in the same hour leaves you nearly alone in the set.</p></div></div>
 <div id="rec" class="hidden"><label>View as recipient <select id="recSel"></select></label><p id="recText"></p>
 <p class="muted">Each recipient sees only their own payment — never a colleague's salary.</p></div>
 <div id="aud" class="hidden"><label>Disclose one payment <select id="audSel"></select></label>
@@ -95,6 +106,13 @@ and how selective disclosure keeps it auditable — in under a minute, no wallet
 <details><summary>Auditor: verify a receipt someone sent you</summary>
 <textarea id="receiptIn" rows="5" placeholder='Paste a ShieldLens disclosure receipt JSON…' aria-label="Disclosure receipt JSON"></textarea>
 <button class="ghost" id="receiptVerifyBtn">Verify receipt</button><p id="receiptVerdict" aria-live="polite"></p></details>
+<h3>Disclose narrowly: receipt vs viewing key</h3>
+<div class="tablewrap"><table><caption class="muted">Use the narrowest disclosure that answers the question</caption><tr><th scope="col">Tool</th><th scope="col">Reveals</th><th scope="col">Duration</th><th scope="col">Fits</th></tr>
+<tr><td><b>Single-payment receipt</b> (this demo; cf. Zcash ZIP 311 payment disclosure)</td><td>One payment's recipient / amount / memo</td><td>One-off (copyable, so treat as public once sent)</td><td>Pay disputes, single-item reconciliation</td></tr>
+<tr><td>Incoming viewing key</td><td>Every incoming payment to the account</td><td><b>Permanent, cannot be revoked</b> — only rotating to a new keyring escapes it</td><td>Deposit monitoring, receivables</td></tr>
+<tr><td>Full viewing key</td><td>All in + out + balance + memos</td><td><b>Permanent, cannot be revoked</b></td><td>Whole-period accounting / audit</td></tr>
+<tr><td>Spending key</td><td>Everything, plus the money</td><td>—</td><td><span class="no">Never a disclosure tool</span></td></tr></table></div>
+<p class="muted">AnomaPay has no native viewing-key disclosure surface today (its discovery key flows the other way, to the indexer) — per-payment receipts like the one above fill that ecosystem gap. A receipt proves the payment's details against its commitment; it does not prove delivery or identity.</p>
 </div>
 </section>
 
@@ -135,12 +153,21 @@ Private keys are generated in memory, overwritten after use, and never stored or
 <tr><td>Indexer</td><td><span class="part">Discovery routing</span></td><td>Your discovery <b>private</b> key is registered with the indexer to route incoming payments (per AnomaPay docs) — a real privacy trade-off to know about</td></tr>
 <tr><td>Auditor (with salt)</td><td><span class="yes">Only the disclosed payment</span></td><td>Selective disclosure, as demonstrated above</td></tr>
 </table></div>
+<p><b>Where has the witness been?</b> A ZK proof is zero-knowledge to the <i>verifier</i>, but whoever <i>proves</i> must hold the secret (the witness). AnomaPay proves server-side for hardware/gas abstraction, so the data flow is:</p>
+<div class="flow">
+<div class="step"><b>Your browser</b><br><span class="muted">Holds spending keys; signs the intent.</span></div><div class="arrow" aria-hidden="true">→</div>
+<div class="step"><b>Transaction / Proving service</b><br><span class="muted">Sees witness metadata (amount, counterparty) to build the proof; cannot steal funds.</span></div><div class="arrow" aria-hidden="true">→</div>
+<div class="step"><b>Chain</b><br><span class="muted">Sees only nullifiers, commitments and the proof.</span></div>
+</div>
+<p class="muted">Client-side proving would keep the witness on-device (privacy by cryptography, not policy) at the cost of device performance and proving-key size. Ask of any “ZK privacy” product: <i>on which machines did the witness appear?</i></p>
 <h3>Leaks even shielded payments can't hide</h3>
+<p>Behaviour breaks before cryptography does. A 2026 measurement study of Railgun's shielded pool (<a href="https://arxiv.org/abs/2606.25926">arXiv:2606.25926</a>) linked <b>17.65% of withdrawals uniquely to their deposits</b> using only timing, address reuse, graph proximity, amount fingerprints and subset-sum (knapsack) amount matching — median anonymity loss 3.42 bits — without touching the ZK proofs.</p>
 <ul class="tight">
-<li><b>Timing &amp; amount correlation at the boundaries</b> — shielding exactly 2,500 USDT and unshielding 2,499 an hour later is a fingerprint. Vary amounts and timing.</li>
-<li><b>Address reuse</b> — one Pay Address for everything links your counterparties socially, even if the chain can't.</li>
+<li><b>Timing &amp; amount correlation at the boundaries</b> — shielding exactly 2,500 USDT and unshielding 2,499 an hour later is a fingerprint. Stay shielded longer, vary amounts, avoid fixed payday-plus-fixed-amount patterns, and beware split amounts that sum back to the deposit (knapsack matching).</li>
+<li><b>Address reuse</b> — one Pay Address for everything links your counterparties socially, even if the chain can't. Unshield to a fresh address, never back to the deposit address.</li>
 <li><b>The counterparty</b> — the person you pay knows they were paid. Privacy is against the public, not against each other.</li>
-<li><b>Network metadata</b> — your IP and RPC provider see you interact with the app.</li>
+<li><b>Network metadata</b> — your IP and RPC provider see you interact with the app; a relayer hides the onchain sender, not your network.</li>
+<li><b>Spend inside the pool</b> where possible — every shield/unshield boundary crossing is fresh correlation material.</li>
 </ul>
 <p class="muted">Privacy ≠ invisibility. ShieldLens teaches the boundary instead of overselling it — that's what makes private payments usable by real teams.</p></section>
 
@@ -160,7 +187,7 @@ Private keys are generated in memory, overwritten after use, and never stored or
 <a href="https://www.npmjs.com/package/@anomaorg/anoma-app-sdk"><button class="ghost">Build with the SDK ↗</button></a>
 <a href="https://github.com/wwh001217/shieldlens-anomapay"><button class="ghost">ShieldLens code + tests ↗</button></a>
 </div>
-<p class="muted">For judges: run the guided tour (&lt;1 min), generate + tamper a Pay Address in section 3, then check the repo — 13 automated tests cross-validate this page's key derivation against the official SDK, including on-curve public keys.</p>
+<p class="muted">For judges: run the guided tour (&lt;1 min), generate + tamper a Pay Address in section 3, then check the repo — 20 automated tests cross-validate this page's key derivation against the official SDK, including on-curve public keys.</p>
 </section>
 <footer class="muted"><small>ShieldLens — built for the BNB Chain Privacy Hackathon, AnomaPay track (“Onchain Privacy Made Easy”).
 Simulation layer: WebCrypto commitments. Real integration: Pay Address generation/validation matching
@@ -168,6 +195,7 @@ Simulation layer: WebCrypto commitments. Real integration: Pay Address generatio
 No funds move in this demo; generated addresses are ephemeral and must not receive real funds.</small></footer>
 </main>
 <script src="pay-address.js"></script>
+<script src="payroll-check.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const enc=new TextEncoder();
@@ -195,13 +223,23 @@ function rowEl(vals){
  <input class="r-memo" aria-label="Memo" maxlength="500" value="${esc(vals[2])}">
  <button class="ghost rm" aria-label="Remove payment">✕</button>`;
  d.querySelector('.rm').onclick=()=>{if($('rows').children.length>1){d.remove();syncShieldLabel();markStale();}};
- d.addEventListener('input',markStale);
+ d.addEventListener('input',()=>{markStale();syncBatchCheck();});
  return d;}
 function setRows(batch){$('rows').innerHTML='';batch.slice(0,MAX_ROWS).forEach(r=>$('rows').appendChild(rowEl(r)));syncShieldLabel();markStale();}
 function readRows(){return [...$('rows').children].map(d=>[
  d.querySelector('.r-to').value.trim(),d.querySelector('.r-amt').value.trim(),d.querySelector('.r-memo').value.trim()]);}
 function syncShieldLabel(){const n=$('rows').children.length;
- $('shieldBtn').textContent=n>1?`Shield all ${n} payments 🔒`:'Shield it 🔒';}
+ $('shieldBtn').textContent=n>1?`Shield all ${n} payments 🔒`:'Shield it 🔒';syncBatchCheck();}
+// Live enterprise batch check: totals for budget reconciliation +
+// duplicate-row (double-pay) warnings. Warns, never blocks the demo.
+function syncBatchCheck(){const el=$('batchCheck');if(!el||!window.ShieldLensPayroll)return;
+ const s=window.ShieldLensPayroll.summarizeBatch(readRows());
+ if(!s.count&&!s.invalid.length){el.innerHTML='';return;}
+ let h=s.count?`<span class="muted">Batch: ${s.count} payment(s) · total <b>${esc(s.totalText)}</b> (reconcile against budget before signing)</span>`:'';
+ if(s.duplicates.length)h+=`<br><span class="bad">⚠️ Possible double-pay: ${s.duplicates.map(d=>`rows ${d.rows[0]+1} &amp; ${d.rows[1]+1} are identical (${esc(d.recipient)}, ${esc(d.amount)})`).join('; ')}. Remove one if this is a duplicate.</span>`;
+ else if(s.repeatRecipients.length)h+=`<br><span class="muted">Note: ${s.repeatRecipients.map(esc).join(', ')} appears more than once (different amount/memo — fine if intentional, e.g. salary + bonus).</span>`;
+ if(s.invalid.length)h+=`<br><span class="bad">Row(s) ${s.invalid.map(i=>i+1).join(', ')} need a recipient and a positive amount.</span>`;
+ el.innerHTML=h;}
 function setScenario(s){scenario=s;
  document.querySelectorAll('.scenario').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===s)));
  $('story').textContent=SCENARIOS[s].story;setRows(SCENARIOS[s].batch);}
@@ -249,6 +287,7 @@ async function shield(){
   ?`<span class="bad">${all.length-rows.length} incomplete row(s) were not shielded.</span>`:'';
  $('obsList').innerHTML=payments.map((p,i)=>`<p>Payment ${i+1}: <code>commitment 0x${p.commit.slice(0,24)}…</code></p>`).join('')
   +`<p class="muted">${payments.length} commitment(s) onchain · total amount, names and memos: not visible.</p>`;
+ $('deltaText').innerHTML=`Schematic for this batch: <code>Σ inputs (hidden)</code> − <code>Σ ${payments.length} output commitment(s) (hidden)</code> = <b>0</b> — the proof convinces the chain the batch balances, while every amount stays hidden.`;
  const opts=payments.map((p,i)=>`<option value="${i}">${esc(p.to)} — ${esc(p.memo)}</option>`).join('');
  $('recSel').innerHTML=opts;$('audSel').innerHTML=opts;syncRecipient();syncAuditor();
  $('result').classList.remove('hidden');showView('obs');return true;
