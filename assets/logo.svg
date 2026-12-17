@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ShieldLens logo">
+  <rect width="512" height="512" rx="96" fill="#0b1020"/>
+  <path d="M256 56 L404 112 V248 C404 356 340 424 256 456 C172 424 108 356 108 248 V112 Z"
+        fill="#141b31" stroke="#f0b90b" stroke-width="18" stroke-linejoin="round"/>
+  <circle cx="256" cy="240" r="86" fill="none" stroke="#8ab4ff" stroke-width="26"/>
+  <circle cx="256" cy="240" r="34" fill="#2ebd85"/>
+  <line x1="318" y1="302" x2="392" y2="376" stroke="#8ab4ff" stroke-width="34" stroke-linecap="round"/>
+</svg>
