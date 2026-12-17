@@ -116,10 +116,10 @@ re-encode byte-for-byte — and vice versa. Plus known-vector secp256k1,
 tamper, garbage-input, and uniqueness tests, and seeded property/fuzz
 tests (`tests/fuzz-properties.test.mjs`: round-trips, mutation rejection,
 parser agreement, batch permutation invariance, hostile-input safety —
-~98% line coverage across the four modules):
+99.64% line coverage across the four modules):
 
 ```bash
-npm test        # 56 tests; SDK cross-check activates once sdk/ deps install
+npm test        # 61 tests; SDK cross-check activates once sdk/ deps install
 ```
 
 Validation goes one step beyond the SDK: `isStrictlyValidPayAddress`
