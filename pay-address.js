@@ -10,7 +10,10 @@
  * Cross-validated against the official SDK in tests/pay-address.test.mjs
  * (SDK isValidPayAddress + decodePayAddress must accept our output and
  * recover identical public keys). Private keys are ephemeral: generated
- * in-memory, never stored, never sent anywhere, discarded by the caller.
+ * in-memory, never stored, never sent anywhere, overwritten after use
+ * (best-effort: JS/WebCrypto copies cannot be guaranteed erased).
+ * The secp256k1 implementation is not constant-time and not audited —
+ * demo key generation only, never for production keys.
  * Do NOT use a generated address to receive real funds — there is no
  * backup of the keys, by design.
  */
@@ -89,7 +92,9 @@
 
   function mod(a) { var r = a % P; return r >= 0n ? r : r + P; }
   function modInv(a) {
-    var e = P - 2n, base = mod(a), result = 1n;
+    var base = mod(a);
+    if (base === 0n) throw new Error('modInv(0)');
+    var e = P - 2n, result = 1n;
     while (e > 0n) {
       if (e & 1n) result = (result * base) % P;
       base = (base * base) % P;
@@ -120,7 +125,10 @@
     var r = mod(2n * mod(S2 - Y1)), V = mod(X1 * I);
     var X3 = mod(r * r - J - 2n * V);
     var Y3 = mod(r * mod(V - X3) - 2n * Y1 * J);
-    var Z3 = mod(mod(mod(Z1 + H) * mod(Z1 + H) - Z1Z1 - HH) * Z1);
+    // add-2007-bl with Z2 = 1: Z3 = ((Z1+1)^2 - Z1Z1 - 1) * H = 2*Z1*H.
+    // (An earlier revision had ((Z1+H)^2 - Z1Z1 - HH) * Z1 here, which is
+    // wrong for every scalar >= 3; caught by known-vector tests k=2,3,N-1.)
+    var Z3 = mod(2n * Z1 * H);
     return [X3, Y3, Z3];
   }
   function bytesToBigInt(bytes) {
@@ -135,6 +143,7 @@
   }
   /** Compressed secp256k1 public key (33 bytes) for a 32-byte private key. */
   function secp256k1PublicKey(privateKey) {
+    if (!privateKey || privateKey.length !== 32) throw new Error('private key must be 32 bytes');
     var k = bytesToBigInt(privateKey);
     if (k === 0n || k >= N) throw new Error('private key out of range');
     var result = [0n, 1n, 0n];
@@ -162,11 +171,19 @@
 
   /** Encode public keys into a Pay Address string (same layout as the SDK). */
   function encodePayAddress(keys) {
+    // Validate each segment, not just the total: 34+32+33+32 also sums to
+    // 131 but shifts every field boundary.
+    var want = [['authorityPublicKey', 33], ['discoveryPublicKey', 33],
+      ['encryptionPublicKey', 33], ['nullifierKeyCommitment', 32]];
+    for (var i = 0; i < want.length; i++) {
+      if (!keys[want[i][0]] || keys[want[i][0]].length !== want[i][1]) {
+        throw new Error(want[i][0] + ' must be ' + want[i][1] + ' bytes');
+      }
+    }
     var body = concatBytes([
       keys.authorityPublicKey, keys.discoveryPublicKey,
       keys.encryptionPublicKey, keys.nullifierKeyCommitment
     ]);
-    if (body.length !== 131) throw new Error('pay address body must be 131 bytes');
     var crc = crc32(body);
     var full = new Uint8Array(135);
     full.set(body, 0);
@@ -177,7 +194,12 @@
 
   /** Decode + integrity-check a Pay Address. Returns null when invalid. */
   function decodePayAddress(str) {
-    var bytes = base58Decode(typeof str === 'string' ? str.trim() : str);
+    // No trim: SDK decodePayAddress rejects surrounding whitespace too
+    // (the UI trims before calling). Length cap first: 135 bytes encode to
+    // at most 185 base58 chars, and base58Decode is O(n^2) — an uncapped
+    // paste of ~200k chars freezes the tab for >10s.
+    if (typeof str !== 'string' || str.length > 185) return null;
+    var bytes = base58Decode(str);
     if (!bytes || bytes.length !== PAY_ADDRESS_BYTE_LENGTH) return null;
     var stored = ((bytes[131] << 24) | (bytes[132] << 16) | (bytes[133] << 8) | bytes[134]) >>> 0;
     if (crc32(bytes.slice(0, 131)) !== stored) return null;
@@ -201,14 +223,16 @@
 
   // SDK createUserKeyring() with no seed: HMAC-SHA256(random32, "") per key.
   function derivePrivateKey() {
+    var seed = randomBytes32();
     return global.crypto.subtle.importKey(
-      'raw', randomBytes32(), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
+      'raw', seed, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
     ).then(function (key) {
+      seed.fill(0);
       return global.crypto.subtle.sign('HMAC', key, new Uint8Array(0));
-    }).then(function (sig) {
+    }, function (err) { seed.fill(0); throw err; }).then(function (sig) {
       var priv = new Uint8Array(sig);
       var k = bytesToBigInt(priv);
-      if (k === 0n || k >= N) return derivePrivateKey();
+      if (k === 0n || k >= N) { priv.fill(0); return derivePrivateKey(); }
       return priv;
     });
   }
@@ -220,13 +244,21 @@
   function generatePayAddress() {
     return Promise.all([derivePrivateKey(), derivePrivateKey(), derivePrivateKey(), derivePrivateKey()])
       .then(function (privs) {
+        // Wipe on every path, including secp256k1PublicKey throwing.
         return global.crypto.subtle.digest('SHA-256', privs[3]).then(function (cnk) {
-          return encodePayAddress({
-            authorityPublicKey: secp256k1PublicKey(privs[0]),
-            discoveryPublicKey: secp256k1PublicKey(privs[1]),
-            encryptionPublicKey: secp256k1PublicKey(privs[2]),
-            nullifierKeyCommitment: new Uint8Array(cnk)
-          });
+          try {
+            return encodePayAddress({
+              authorityPublicKey: secp256k1PublicKey(privs[0]),
+              discoveryPublicKey: secp256k1PublicKey(privs[1]),
+              encryptionPublicKey: secp256k1PublicKey(privs[2]),
+              nullifierKeyCommitment: new Uint8Array(cnk)
+            });
+          } finally {
+            privs.forEach(function (p) { p.fill(0); });
+          }
+        }, function (err) {
+          privs.forEach(function (p) { p.fill(0); });
+          throw err;
         });
       });
   }

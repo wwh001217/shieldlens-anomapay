@@ -48,8 +48,8 @@ ul.tight{margin:.4em 0;padding-left:1.2em}
 <h1>Shield<span class="accent">Lens</span></h1>
 <p class="sub">Paying onchain shouldn't publish your payroll. ShieldLens lets anyone <b>see</b> what an
 <a href="https://docs.anoma.net/anoma-pay-introduction">AnomaPay</a> shielded payment hides, what it doesn't,
-and how selective disclosure keeps it auditable — in 60 seconds, no wallet needed.</p>
-<div class="tabs"><button id="tourBtn">▶ 60-second guided tour</button>
+and how selective disclosure keeps it auditable — in under a minute, no wallet needed.</p>
+<div class="tabs"><button id="tourBtn">▶ Guided tour (&lt;1 min)</button>
 <button class="ghost" id="tourStop" hidden>Stop tour</button></div>
 <p id="tourMsg" class="muted" aria-live="polite"></p>
 <div class="kpi">
@@ -102,10 +102,10 @@ Generate a fresh one right here: this page runs the same key derivation as the o
 <code>@anomaorg/anoma-app-sdk</code> 2.0.1 <code>createUserKeyring()</code> (HMAC-SHA256 key derivation,
 compressed secp256k1 public keys, SHA-256 nullifier commitment, CRC32) — and the repo's automated tests
 prove the official SDK accepts these addresses and decodes identical public keys.
-Private keys exist only in memory for a split second and are discarded: <b>demo only, never receive real funds at a generated address</b> (no backup exists).</p>
+Private keys are generated in memory, overwritten after use, and never stored or sent: <b>demo only, never receive real funds at a generated address</b> (no backup exists).</p>
 <div class="bar" id="anatomy" role="img" aria-label="Pay Address anatomy: authority key 33 bytes, discovery key 33 bytes, encryption key 33 bytes, nullifier commitment 32 bytes, CRC32 4 bytes"></div>
 <div id="anatomyLegend" class="muted"></div>
-<label>Pay Address <input id="pay" placeholder="Generate one, load the SDK sample, or paste any Pay Address" autocomplete="off" spellcheck="false"></label>
+<label>Pay Address <input id="pay" maxlength="300" placeholder="Generate one, load the SDK sample, or paste any Pay Address" autocomplete="off" spellcheck="false"></label>
 <div class="row">
 <button id="genBtn">Generate fresh Pay Address ✨</button>
 <button class="ghost" id="sampleBtn">Load SDK sample</button>
@@ -130,7 +130,7 @@ Private keys exist only in memory for a split second and are discarded: <b>demo 
 <tr><td>Public observer</td><td><span class="no">No</span> (inside pool)</td><td>Sees shield/unshield boundary addresses only</td></tr>
 <tr><td>Recipient</td><td><span class="yes">Own payment only</span></td><td>Via their Pay Address keys; not others' payments</td></tr>
 <tr><td>Proving / transaction service</td><td><span class="part">Metadata of submitted witness</span></td><td>Generates proofs; <b>cannot steal funds</b> — spending keys stay with the user</td></tr>
-<tr><td>Indexer</td><td><span class="part">Discovery routing</span></td><td>Discovery key is registered to route incoming payments — a real privacy trade-off to know about</td></tr>
+<tr><td>Indexer</td><td><span class="part">Discovery routing</span></td><td>Your discovery <b>private</b> key is registered with the indexer to route incoming payments (per AnomaPay docs) — a real privacy trade-off to know about</td></tr>
 <tr><td>Auditor (with salt)</td><td><span class="yes">Only the disclosed payment</span></td><td>Selective disclosure, as demonstrated above</td></tr>
 </table>
 <h3>Leaks even shielded payments can't hide</h3>
@@ -161,7 +161,7 @@ const $=id=>document.getElementById(id);
 const enc=new TextEncoder();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function sha(s){const h=await crypto.subtle.digest('SHA-256',enc.encode(s));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}
-const commitOf=p=>sha(['shieldlens/v1',p.to,p.amt,p.memo,p.salt].join('|'));
+const commitOf=p=>sha('shieldlens/v1|'+JSON.stringify([p.to,p.amt,p.memo,p.salt]));
 const SCENARIOS={
  payroll:{story:'A DAO pays three contributors. On a public chain, every salary is visible to competitors and colleagues. Shielded: the chain shows three commitments; each person sees only their own pay; finance can disclose one payment to an auditor. Edit any row, add people, or import a CSV.',
   batch:[['alice.pay','2,500 USDT','December salary'],['bob.pay','1,800 USDT','December salary'],['carol.pay','3,200 USDT','December salary + bonus']]},
@@ -170,16 +170,22 @@ const SCENARIOS={
  agent:{story:'An AI agent pays for data and compute per task. Shielded payouts hide its strategy, suppliers and spend from competitors copying its workflow.',
   batch:[['data-provider.pay','12 USDT','Market data — task #4821'],['compute.pay','7 USDT','GPU minutes — task #4821']]}
 };
-let scenario='payroll',payments=[];
+let scenario='payroll',payments=[],shielding=false;
+const MAX_ROWS=100;
+// Editing inputs after shielding makes the three views stale — hide them
+// until the user re-shields, instead of showing old payments as current.
+function markStale(){if(payments.length){payments=[];$('result').classList.add('hidden');
+ $('shieldMsg').innerHTML='<span class="muted">Inputs changed — shield again to refresh the views.</span>';}}
 function rowEl(vals){
  const d=document.createElement('div');d.className='payrow';
- d.innerHTML=`<input class="r-to" aria-label="Recipient" value="${esc(vals[0])}">
- <input class="r-amt" aria-label="Amount" value="${esc(vals[1])}">
- <input class="r-memo" aria-label="Memo" value="${esc(vals[2])}">
+ d.innerHTML=`<input class="r-to" aria-label="Recipient" maxlength="200" value="${esc(vals[0])}">
+ <input class="r-amt" aria-label="Amount" maxlength="100" value="${esc(vals[1])}">
+ <input class="r-memo" aria-label="Memo" maxlength="500" value="${esc(vals[2])}">
  <button class="ghost rm" aria-label="Remove payment">✕</button>`;
- d.querySelector('.rm').onclick=()=>{if($('rows').children.length>1){d.remove();syncShieldLabel();}};
+ d.querySelector('.rm').onclick=()=>{if($('rows').children.length>1){d.remove();syncShieldLabel();markStale();}};
+ d.addEventListener('input',markStale);
  return d;}
-function setRows(batch){$('rows').innerHTML='';batch.forEach(r=>$('rows').appendChild(rowEl(r)));syncShieldLabel();}
+function setRows(batch){$('rows').innerHTML='';batch.slice(0,MAX_ROWS).forEach(r=>$('rows').appendChild(rowEl(r)));syncShieldLabel();markStale();}
 function readRows(){return [...$('rows').children].map(d=>[
  d.querySelector('.r-to').value.trim(),d.querySelector('.r-amt').value.trim(),d.querySelector('.r-memo').value.trim()]);}
 function syncShieldLabel(){const n=$('rows').children.length;
@@ -188,29 +194,57 @@ function setScenario(s){scenario=s;
  document.querySelectorAll('.scenario').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===s)));
  $('story').textContent=SCENARIOS[s].story;setRows(SCENARIOS[s].batch);}
 document.querySelectorAll('.scenario').forEach(b=>b.onclick=()=>setScenario(b.dataset.s));
-$('addRow').onclick=()=>{$('rows').appendChild(rowEl(['new.pay','100 USDT','']));syncShieldLabel();};
+$('addRow').onclick=()=>{if($('rows').children.length>=MAX_ROWS){
+  $('shieldMsg').innerHTML=`<span class="bad">Demo caps at ${MAX_ROWS} payments per batch.</span>`;return;}
+ $('rows').appendChild(rowEl(['new.pay','100 USDT','']));syncShieldLabel();markStale();};
+// Minimal RFC-4180-style parser: quoted fields may contain commas
+// (e.g. "2,500 USDT"), "" escapes a quote. Header row is skipped.
+function parseCSV(text){
+ const rows=[];let row=[],field='',quoted=false;
+ const pushField=()=>{row.push(field.trim());field='';};
+ const pushRow=()=>{pushField();if(row.some(c=>c))rows.push(row);row=[];};
+ for(let i=0;i<text.length;i++){const c=text[i];
+  if(quoted){if(c==='"'){if(text[i+1]==='"'){field+='"';i++;}else quoted=false;}else field+=c;}
+  else if(c==='"'&&field==='')quoted=true;
+  else if(c===',')pushField();
+  else if(c==='\n')pushRow();
+  else if(c!=='\r')field+=c;}
+ if(field||row.length)pushRow();
+ return rows;}
 $('csvBtn').onclick=()=>{
- const rows=$('csv').value.split('\n').map(l=>l.trim()).filter(Boolean)
-  .map(l=>l.split(',').map(x=>x.trim())).filter(r=>r.length>=2)
-  .map(r=>[r[0],r[1],r.slice(2).join(', ')]);
+ let parsed=parseCSV($('csv').value);
+ if(parsed.length&&/^recipient$/i.test(parsed[0][0])&&/^amount$/i.test(parsed[0][1]||''))parsed=parsed.slice(1);
+ const rows=parsed.filter(r=>r.length>=2&&r[0]&&r[1]).map(r=>[r[0],r[1],r.slice(2).join(', ')]);
+ const dropped=parsed.length-rows.length;
  if(!rows.length){$('shieldMsg').innerHTML='<span class="bad">No valid CSV rows (need recipient,amount[,memo]).</span>';return;}
- setRows(rows);$('shieldMsg').innerHTML=`<span class="ok">Imported ${rows.length} payment(s).</span>`;};
+ setRows(rows);
+ $('shieldMsg').innerHTML=`<span class="ok">Imported ${Math.min(rows.length,MAX_ROWS)} payment(s).</span>`
+  +(rows.length>MAX_ROWS?` <span class="bad">Capped at ${MAX_ROWS}.</span>`:'')
+  +(dropped?` <span class="bad">${dropped} incomplete row(s) skipped.</span>`:'');};
 async function makePayment(to,amt,memo){
  const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
  const p={to,amt,memo,salt};p.commit=await commitOf(p);return p;}
 async function shield(){
- const rows=readRows().filter(r=>r[0]&&r[1]);
- if(!rows.length){$('shieldMsg').innerHTML='<span class="bad">Add at least one recipient and amount.</span>';return;}
- payments=[];for(const r of rows)payments.push(await makePayment(r[0],r[1],r[2]));
- $('shieldMsg').textContent='';
+ if(shielding)return false; // double-click / tour overlap would interleave payments[]
+ const all=readRows();
+ const rows=all.filter(r=>r[0]&&r[1]&&/\d/.test(r[1]));
+ if(!rows.length){$('shieldMsg').innerHTML='<span class="bad">Add at least one recipient and a numeric amount.</span>';return false;}
+ shielding=true;$('shieldBtn').disabled=true;
+ try{
+ const made=[];for(const r of rows)made.push(await makePayment(r[0],r[1],r[2]));
+ payments=made;
+ $('shieldMsg').innerHTML=all.length>rows.length
+  ?`<span class="bad">${all.length-rows.length} incomplete row(s) were not shielded.</span>`:'';
  $('obsList').innerHTML=payments.map((p,i)=>`<p>Payment ${i+1}: <code>commitment 0x${p.commit.slice(0,24)}…</code></p>`).join('')
   +`<p class="muted">${payments.length} commitment(s) onchain · total amount, names and memos: not visible.</p>`;
  const opts=payments.map((p,i)=>`<option value="${i}">${esc(p.to)} — ${esc(p.memo)}</option>`).join('');
  $('recSel').innerHTML=opts;$('audSel').innerHTML=opts;syncRecipient();syncAuditor();
- $('result').classList.remove('hidden');showView('obs');}
-$('shieldBtn').onclick=async()=>{await shield();
+ $('result').classList.remove('hidden');showView('obs');return true;
+ }finally{shielding=false;$('shieldBtn').disabled=false;}}
+$('shieldBtn').onclick=async()=>{if(await shield())
  $('result').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};
-function showView(v){['obs','rec','aud'].forEach(x=>$(x).classList.toggle('hidden',x!==v));
+function showView(v){if(!['obs','rec','aud'].includes(v))v='obs';
+ ['obs','rec','aud'].forEach(x=>$(x).classList.toggle('hidden',x!==v));
  document.querySelectorAll('.viewBtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));}
 document.querySelectorAll('.viewBtn').forEach(b=>b.onclick=()=>showView(b.dataset.v));
 function syncRecipient(){const p=payments[+$('recSel').value];if(!p)return;
@@ -221,22 +255,25 @@ function syncAuditor(){const p=payments[+$('audSel').value];if(!p)return;
 $('audSel').onchange=syncAuditor;
 $('revealBtn').onclick=()=>{const p=payments[+$('audSel').value];if(p)$('audSalt').value=p.salt;};
 $('verifyBtn').onclick=async()=>{const p=payments[+$('audSel').value];if(!p)return;
- const again=await commitOf({to:p.to,amt:$('audAmt').value,memo:p.memo,salt:$('audSalt').value.trim()});
+ const again=await commitOf({to:p.to,amt:$('audAmt').value.trim(),memo:p.memo,salt:$('audSalt').value.trim()});
  $('verdict').innerHTML=again===p.commit
-  ?'<span class="ok">✅ Verified — disclosure matches the onchain commitment. No other payment was revealed.</span>'
+  ?'<span class="ok">✅ Verified — disclosure matches the simulated onchain commitment. No other payment was revealed.</span>'
   :'<span class="bad">❌ Mismatch — amount or salt was altered. The commitment catches it.</span>';};
 $('receiptBtn').onclick=async()=>{const p=payments[+$('audSel').value];if(!p)return;
- const receipt=JSON.stringify({type:'shieldlens-selective-disclosure',version:1,recipient:p.to,amount:p.amt,memo:p.memo,salt:p.salt,commitment:'0x'+p.commit,verify:'sha256("shieldlens/v1|recipient|amount|memo|salt") == commitment'},null,2);
+ const receipt=JSON.stringify({type:'shieldlens-selective-disclosure',version:1,recipient:p.to,amount:p.amt,memo:p.memo,salt:p.salt,commitment:'0x'+p.commit,verify:'sha256("shieldlens/v1|" + JSON.stringify([recipient,amount,memo,salt])) == commitment; compare commitment against the onchain record — a self-consistent receipt alone proves nothing'},null,2);
  try{await navigator.clipboard.writeText(receipt);$('receiptMsg').textContent='Receipt copied.';}
  catch(e){$('receiptMsg').textContent='Copy failed — receipt: '+receipt;}};
 $('receiptVerifyBtn').onclick=async()=>{
  let r;try{r=JSON.parse($('receiptIn').value);}catch(e){
   $('receiptVerdict').innerHTML='<span class="bad">❌ Not valid JSON.</span>';return;}
- if(!r.recipient||!r.amount||!r.salt||!r.commitment){
-  $('receiptVerdict').innerHTML='<span class="bad">❌ Receipt is missing recipient/amount/salt/commitment.</span>';return;}
+ if(!r||typeof r!=='object'||Array.isArray(r)
+  ||typeof r.recipient!=='string'||typeof r.amount!=='string'
+  ||typeof r.salt!=='string'||typeof r.commitment!=='string'
+  ||(r.memo!==undefined&&typeof r.memo!=='string')){
+  $('receiptVerdict').innerHTML='<span class="bad">❌ Receipt is missing recipient/amount/salt/commitment (all must be strings).</span>';return;}
  const again='0x'+await commitOf({to:r.recipient,amt:r.amount,memo:r.memo||'',salt:r.salt});
- $('receiptVerdict').innerHTML=again===r.commitment
-  ?`<span class="ok">✅ Receipt verified — ${esc(r.recipient)} was paid ${esc(r.amount)} (${esc(r.memo||'')}), and this disclosure reveals nothing about any other payment.</span>`
+ $('receiptVerdict').innerHTML=again===r.commitment.trim().toLowerCase()
+  ?`<span class="ok">✅ Receipt is internally consistent — it discloses ${esc(r.recipient)} / ${esc(r.amount)} (${esc(r.memo||'')}). Trust it only if its commitment matches the onchain record; anyone can fabricate a self-consistent receipt.</span>`
   :'<span class="bad">❌ Receipt does not match its commitment — it was altered.</span>';};
 // --- Real AnomaPay Pay Address (pay-address.js; SDK 2.0.1 derivation) ---
 const SAMPLE='4aG9FM2bHVwj7p41Q8Q8iZhDCZqxkWAgWrDLfMFM75hpw96VAT2cZ9BsWrCJ9fpiKevFLDE2TgkcF1J4BXbjSpKcwg122XtiDLgvFj4sPpBoVPtg7LRVSXX7QuaQmfBZRoWqGar4PXZV3N9b8izk8bz6sFqWWkoeS2h4UVnYFwpFhZJxCVokKzNf';
@@ -258,31 +295,35 @@ $('checkBtn').onclick=checkPay;
 $('sampleBtn').onclick=()=>{$('pay').value=SAMPLE;checkPay();};
 $('genBtn').onclick=async()=>{$('genBtn').disabled=true;$('payVerdict').textContent='Generating…';
  try{$('pay').value=await window.ShieldLensPay.generatePayAddress();checkPay();
-  $('payVerdict').innerHTML+=' <span class="muted">Freshly generated in your browser; private keys already discarded — demo only, do not receive real funds here.</span>';}
+  $('payVerdict').innerHTML+=' <span class="muted">Freshly generated in your browser; private keys overwritten, never stored — demo only, do not receive real funds here.</span>';}
  catch(e){$('payVerdict').innerHTML='<span class="bad">Generation failed: '+esc(e.message)+'</span>';}
  $('genBtn').disabled=false;};
 $('tamperBtn').onclick=()=>{const s=($('pay').value.trim()||SAMPLE);const i=Math.floor(s.length/2);
  $('pay').value=s.slice(0,i)+(s[i]==='1'?'2':'1')+s.slice(i+1);checkPay();};
-$('copyPayBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('pay').value.trim());
+$('copyPayBtn').onclick=async()=>{const v=$('pay').value.trim();
+ if(!v){$('copyPayMsg').textContent='Nothing to copy yet.';return;}
+ try{await navigator.clipboard.writeText(v);
  $('copyPayMsg').textContent='Copied.';}catch(e){$('copyPayMsg').textContent='Copy failed.';}};
 (function anatomy(){const parts=[['Authority key',33,'#f0b90b'],['Discovery key',33,'#2ebd85'],['Encryption key',33,'#8ab4ff'],['Nullifier commitment',32,'#c792ea'],['CRC32',4,'#f6465d']];
  $('anatomy').innerHTML=parts.map(p=>`<div style="flex:${p[1]};background:${p[2]}" title="${p[0]} — ${p[1]} bytes">${p[1]}B</div>`).join('');
  $('anatomyLegend').innerHTML=parts.map(p=>`<span class="pill">${p[0]} · ${p[1]} bytes</span>`).join('')+'<br>135 bytes total → base58 → 184 characters. No 0x address, no public balance to watch.';})();
 // --- Guided tour ---
-let tourTimers=[];
-function stopTour(){tourTimers.forEach(clearTimeout);tourTimers=[];$('tourStop').hidden=true;}
+let tourTimers=[],tourGen=0;
+function stopTour(){tourTimers.forEach(clearTimeout);tourTimers=[];tourGen++;$('tourStop').hidden=true;}
 $('tourStop').onclick=()=>{stopTour();$('tourMsg').textContent='Tour stopped.';};
 $('tourBtn').onclick=()=>{
- stopTour();$('tourStop').hidden=false;
+ stopTour();$('tourStop').hidden=false;const gen=tourGen; // async steps check gen: Stop must cancel in-flight scrolls too
+ const alive=()=>gen===tourGen;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const go=(el,msg)=>()=>{$(el).scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});$('tourMsg').textContent=msg;};
  const steps=[
   [0,()=>{setScenario('payroll');go('h-scenario','Step 1/6 — A team payroll that would be public on a normal chain.')();}],
-  [2500,async()=>{await shield();go('result','Step 2/6 — Shielded. The public observer sees only commitments.')();}],
-  [6000,()=>{showView('rec');go('result','Step 3/6 — Each recipient sees only their own pay.')();}],
-  [9500,()=>{showView('aud');$('revealBtn').click();$('verifyBtn').click();
+  [2500,async()=>{await shield();if(alive())go('result','Step 2/6 — Shielded. The public observer sees only commitments.')();}],
+  [6000,()=>{if(!alive())return;showView('rec');go('result','Step 3/6 — Each recipient sees only their own pay.')();}],
+  [9500,()=>{if(!alive())return;showView('aud');$('revealBtn').click();$('verifyBtn').click();
     go('result','Step 4/6 — Selective disclosure: an auditor verifies one payment, nothing else.')();}],
-  [13500,async()=>{$('pay').value=await window.ShieldLensPay.generatePayAddress();checkPay();
+  [13500,async()=>{const a=await window.ShieldLensPay.generatePayAddress();if(!alive())return;
+    $('pay').value=a;checkPay();
     go('h-pay','Step 5/6 — A real AnomaPay Pay Address, generated in your browser just now.')();}],
   [17500,()=>{go('h-trust','Step 6/6 — Honest limits: boundaries are visible, provers see metadata, funds stay yours.')();
     stopTour();}]
@@ -291,10 +332,12 @@ $('tourBtn').onclick=()=>{
 // --- Deep-link states (screenshots / video / sharing) ---
 setScenario('payroll');
 (async()=>{const q=new URLSearchParams(location.search);
- if(q.get('scenario')&&SCENARIOS[q.get('scenario')])setScenario(q.get('scenario'));
+ // hasOwnProperty: ?scenario=__proto__ / constructor must not reach setScenario
+ if(Object.prototype.hasOwnProperty.call(SCENARIOS,q.get('scenario')))setScenario(q.get('scenario'));
  if(q.get('shield')==='1'){await shield();if(q.get('view'))showView(q.get('view'));
-  if(q.get('view')==='aud'){$('revealBtn').click();await $('verifyBtn').onclick();}}
+  if(q.get('view')==='aud'&&payments.length){$('revealBtn').click();await $('verifyBtn').onclick();}}
  if(q.get('pay')==='sample'){$('pay').value=SAMPLE;checkPay();}
- if(q.get('pay')==='generate'){$('pay').value=await window.ShieldLensPay.generatePayAddress();checkPay();}
+ if(q.get('pay')==='generate'){try{$('pay').value=await window.ShieldLensPay.generatePayAddress();checkPay();}
+  catch(e){$('payVerdict').innerHTML='<span class="bad">Generation failed: '+esc(e.message)+'</span>';}}
 })();
 </script></body></html>

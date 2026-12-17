@@ -8,7 +8,7 @@ Paying onchain shouldn't publish your payroll. ShieldLens is an interactive
 explainer + onboarding tool that lets anyone *see* what an
 [AnomaPay](https://docs.anoma.net/anoma-pay-introduction) shielded payment
 hides, what it doesn't, and how selective disclosure keeps it auditable —
-in 60 seconds, with no wallet and no funds at risk.
+in under a minute, with no wallet and no funds at risk.
 
 **Live demo:** `<DEMO_URL>` · **Video:** `<VIDEO_URL>` · **X thread:** `<X_URL>`
 
@@ -31,7 +31,7 @@ which is the first step to adoption.
 
 ## What you can do in the demo
 
-1. **▶ 60-second guided tour**, or pick a scenario yourself — team payroll,
+1. **▶ Guided tour (<1 min)**, or pick a scenario yourself — team payroll,
    private gift, AI-agent payout. Rows are editable; add people or
    **import a payroll CSV** (`recipient,amount,memo` per line).
 2. **Flip between three views of the same payment:**
@@ -49,7 +49,8 @@ which is the first step to adoption.
    the checksum rejects it.
 4. **Read the honest trust boundaries** — shield/unshield boundary addresses
    are visible; the proving service sees submitted witness metadata but
-   cannot steal funds; the indexer discovery-key trade-off and the leaks
+   cannot steal funds; the indexer trade-off (your discovery *private* key is registered with
+   it, per AnomaPay docs) and the leaks
    shielded payments *can't* hide (timing/amount correlation, address
    reuse, counterparty, network metadata) are stated, not buried.
 
@@ -61,8 +62,10 @@ Two layers, both real, both tested:
 runs the same key derivation as the official SDK's `createUserKeyring()`
 with no seed — `HMAC-SHA256(random32, "")` per key, compressed secp256k1
 public keys (own Jacobian-coordinate implementation), `SHA-256` nullifier
-commitment, CRC32, base58. Private keys exist only in memory and are
-discarded; generated addresses are **demo-only and must not receive real
+commitment, CRC32, base58. Private keys exist only in memory, are
+overwritten after use (best-effort — JS cannot guarantee erasure), and
+are never stored or sent; the secp256k1 code is not constant-time and
+not audited. Generated addresses are **demo-only and must not receive real
 funds** (no backup exists, by design).
 
 **Official SDK (`sdk/pay-address-demo.mjs`).** Uses
@@ -91,7 +94,7 @@ Zero funds, nothing signed, no backend contacted.
 ## Honest scope
 
 - The commitment views are a **local simulation** of the shielded-pool idea
-  (WebCrypto SHA-256, domain-separated as `shieldlens/v1|…`). They teach
+  (WebCrypto SHA-256, domain-separated as `shieldlens/v1|` + JSON array). They teach
   the privacy model; they do not move funds.
 - Pay Address generation/validation is **real format and real derivation**,
   proven against the official SDK.
@@ -106,7 +109,7 @@ Zero funds, nothing signed, no backend contacted.
   `prefers-reduced-motion` respected.
 - Security hygiene: all user input is HTML-escaped before rendering;
   nothing leaves the browser; no analytics, no external requests.
-- Performance: two static files (~35 KB total), no build step, works from
+- Performance: two static files (~36 KB total), no build step, works from
   `file://` or any static host; deep-link states (`?shield=1&view=aud`,
   `?pay=generate`) for sharing and screenshots.
 
