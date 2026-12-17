@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShieldLens — See what a private payment hides</title>
+<meta name="description" content="ShieldLens makes AnomaPay shielded payments easy to see: payroll, gifts and AI-agent payouts where the public sees only commitments, recipients see their details, and auditors verify selective disclosure. Generate and validate real AnomaPay Pay Addresses in your browser.">
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+<meta property="og:title" content="ShieldLens — See what a private payment hides">
+<meta property="og:description" content="Same payment, three views: observer, recipient, auditor. Real AnomaPay Pay Address generation + validation, honest trust boundaries.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/og-1200x630.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--bg:#0b1020;--card:#141b31;--card2:#1a2340;--text:#eef1ff;--muted:#b3bce0;--accent:#f0b90b;--green:#2ebd85;--red:#ff6b81;--border:#2a3560}
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(900px 500px at 80% -10%,#24306b,var(--bg));color:var(--text);margin:0;line-height:1.55}
+main{max-width:920px;margin:0 auto;padding:32px 18px 64px}
+h1{font-size:2.4rem;margin:.2em 0}h2{margin-top:0}h3{margin-bottom:.4em}
+.sub{color:var(--muted);font-size:1.08rem;max-width:46em}.accent{color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;margin:18px 0}
+input,select,button,textarea{font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card2);color:var(--text);width:100%;margin:5px 0;min-height:44px}
+button{cursor:pointer;background:var(--accent);color:#141414;font-weight:700;border:none}
+button.ghost{background:var(--card2);color:var(--text);border:1px solid var(--border);font-weight:600}
+button[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:1px}
+:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:12px;top:12px;background:var(--accent);color:#141414;padding:10px 14px;border-radius:8px;z-index:9}
+.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}@media(max-width:640px){.row{grid-template-columns:1fr}}
+.payrow{display:grid;grid-template-columns:1.2fr .8fr 1.2fr 44px;gap:8px;align-items:center}@media(max-width:640px){.payrow{grid-template-columns:1fr 1fr}.payrow .rm{grid-column:span 2}}
+.payrow .rm{width:44px;padding:10px 0}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{width:auto}
+.hidden{display:none!important}code{word-break:break-all;color:#ffd95e}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;background:#232d52;color:var(--muted);font-size:.85rem;margin:2px}
+.pill.hide{color:#ffb3bc}.pill.show{color:#9fe8c8}
+table{width:100%;border-collapse:collapse;font-size:.95rem}th,td{border-bottom:1px solid var(--border);padding:8px;text-align:left;vertical-align:top}
+.yes{color:var(--green);font-weight:700}.no{color:var(--red);font-weight:700}.part{color:var(--accent);font-weight:700}
+.bar{display:flex;height:34px;border-radius:8px;overflow:hidden;margin:10px 0;font-size:.72rem;font-weight:700;color:#10131f}
+.bar div{display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden;white-space:nowrap}
+.flow{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}.flow .step{flex:1;min-width:150px;background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:12px}
+.flow .arrow{align-self:center;color:var(--accent);font-weight:800}
+small,.muted{color:var(--muted)}a{color:#8ab4ff}.ok{color:var(--green);font-weight:700}.bad{color:var(--red);font-weight:700}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media(max-width:640px){.kpi{grid-template-columns:1fr}}
+.kpi div{background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:14px}.kpi b{font-size:1.3rem;color:var(--accent)}
+details{margin:10px 0}summary{cursor:pointer;color:#8ab4ff;font-weight:600;padding:6px 0}
+ul.tight{margin:.4em 0;padding-left:1.2em}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style></head><body>
+<a class="skip" href="#main">Skip to demo</a>
+<main id="main">
+<p class="pill">BNB Chain Privacy Hackathon · AnomaPay track</p>
+<h1>Shield<span class="accent">Lens</span></h1>
+<p class="sub">Paying onchain shouldn't publish your payroll. ShieldLens lets anyone <b>see</b> what an
+<a href="https://docs.anoma.net/anoma-pay-introduction">AnomaPay</a> shielded payment hides, what it doesn't,
+and how selective disclosure keeps it auditable — in 60 seconds, no wallet needed.</p>
+<div class="tabs"><button id="tourBtn">▶ 60-second guided tour</button>
+<button class="ghost" id="tourStop" hidden>Stop tour</button></div>
+<p id="tourMsg" class="muted" aria-live="polite"></p>
+<div class="kpi">
+<div><b>3 views</b><br><span class="muted">Observer · Recipient · Auditor</span></div>
+<div><b>Real Pay Addresses</b><br><span class="muted">Generated &amp; validated in-browser; cross-checked against @anomaorg/anoma-app-sdk 2.0.1 in tests</span></div>
+<div><b>Honest</b><br><span class="muted">Trust boundaries and leaks shown, not hidden</span></div>
+</div>
+
+<section class="card" aria-labelledby="h-scenario"><h2 id="h-scenario">1 · Pick a real scenario</h2>
+<div class="tabs" role="group" aria-label="Scenario">
+<button class="ghost scenario" data-s="payroll" aria-pressed="true">💼 Team payroll</button>
+<button class="ghost scenario" data-s="gift" aria-pressed="false">🎁 Private gift</button>
+<button class="ghost scenario" data-s="agent" aria-pressed="false">🤖 AI agent payout</button>
+</div>
+<p id="story" class="muted"></p>
+<div id="rows" aria-label="Payments to shield"></div>
+<div class="tabs"><button class="ghost" id="addRow">+ Add payment</button></div>
+<details><summary>Import payroll CSV (recipient,amount,memo — one per line)</summary>
+<textarea id="csv" rows="4" placeholder="alice.pay,2500 USDT,December salary&#10;bob.pay,1800 USDT,December salary" aria-label="CSV payments"></textarea>
+<button class="ghost" id="csvBtn">Import CSV</button></details>
+<button id="shieldBtn">Shield it 🔒</button>
+<p id="shieldMsg" aria-live="polite"></p>
+<small>Local simulation of the shielded-pool idea using WebCrypto SHA-256 commitments. No funds move, nothing leaves your browser. The Pay Address tool below generates and validates the real AnomaPay format.</small>
+</section>
+
+<section class="card hidden" id="result" aria-labelledby="h-views"><h2 id="h-views">2 · Same payment, three views</h2>
+<div class="tabs" role="group" aria-label="View">
+<button class="ghost viewBtn" data-v="obs" aria-pressed="true">👁️ Public observer</button>
+<button class="ghost viewBtn" data-v="rec" aria-pressed="false">📩 Recipient</button>
+<button class="ghost viewBtn" data-v="aud" aria-pressed="false">🧾 Auditor (selective disclosure)</button>
+</div>
+<div id="obs"><p>Anyone scanning the chain sees only commitments — no names, no amounts, no memos:</p><div id="obsList"></div>
+<p><span class="pill hide">sender hidden</span><span class="pill hide">amount hidden</span><span class="pill hide">recipient hidden</span><span class="pill hide">memo hidden</span></p></div>
+<div id="rec" class="hidden"><label>View as recipient <select id="recSel"></select></label><p id="recText"></p>
+<p class="muted">Each recipient sees only their own payment — never a colleague's salary.</p></div>
+<div id="aud" class="hidden"><label>Disclose one payment <select id="audSel"></select></label>
+<p class="muted">The payer shares this payment's salt with an auditor (e.g. for tax or compliance). The auditor recomputes the commitment and checks it matches the chain — without seeing any other payment. Try editing the amount, then verify:</p>
+<div class="row"><input id="audAmt" aria-label="Disclosed amount"><input id="audSalt" aria-label="Disclosure salt" placeholder="salt (click reveal)"><button class="ghost" id="revealBtn">Reveal salt</button></div>
+<button id="verifyBtn">Verify disclosure ✓</button><p id="verdict" aria-live="polite"></p>
+<button class="ghost" id="receiptBtn">Copy disclosure receipt (JSON)</button> <span id="receiptMsg" class="muted" aria-live="polite"></span>
+<details><summary>Auditor: verify a receipt someone sent you</summary>
+<textarea id="receiptIn" rows="5" placeholder='Paste a ShieldLens disclosure receipt JSON…' aria-label="Disclosure receipt JSON"></textarea>
+<button class="ghost" id="receiptVerifyBtn">Verify receipt</button><p id="receiptVerdict" aria-live="polite"></p></details>
+</div>
+</section>
+
+<section class="card" aria-labelledby="h-pay"><h2 id="h-pay">3 · Real AnomaPay Pay Address, generated &amp; dissected</h2>
+<p>AnomaPay recipients don't share a 0x address — they share a <b>Pay Address</b>: 135 bytes, base58-encoded (184 characters).
+Generate a fresh one right here: this page runs the same key derivation as the official
+<code>@anomaorg/anoma-app-sdk</code> 2.0.1 <code>createUserKeyring()</code> (HMAC-SHA256 key derivation,
+compressed secp256k1 public keys, SHA-256 nullifier commitment, CRC32) — and the repo's automated tests
+prove the official SDK accepts these addresses and decodes identical public keys.
+Private keys exist only in memory for a split second and are discarded: <b>demo only, never receive real funds at a generated address</b> (no backup exists).</p>
+<div class="bar" id="anatomy" role="img" aria-label="Pay Address anatomy: authority key 33 bytes, discovery key 33 bytes, encryption key 33 bytes, nullifier commitment 32 bytes, CRC32 4 bytes"></div>
+<div id="anatomyLegend" class="muted"></div>
+<label>Pay Address <input id="pay" placeholder="Generate one, load the SDK sample, or paste any Pay Address" autocomplete="off" spellcheck="false"></label>
+<div class="row">
+<button id="genBtn">Generate fresh Pay Address ✨</button>
+<button class="ghost" id="sampleBtn">Load SDK sample</button>
+<button class="ghost" id="tamperBtn">Tamper one character</button>
+</div>
+<div class="row">
+<button id="checkBtn">Validate ✓</button>
+<button class="ghost" id="copyPayBtn">Copy address</button>
+<span id="copyPayMsg" class="muted" aria-live="polite"></span>
+</div>
+<p id="payVerdict" aria-live="polite"></p>
+<div id="payBreakdown"></div>
+</section>
+
+<section class="card" aria-labelledby="h-trust"><h2 id="h-trust">4 · Honest trust boundaries</h2>
+<div class="flow">
+<div class="step"><b>Shield (mint)</b><br><span class="muted">Tokens enter the pool via Permit2 + forwarder. This boundary address is visible onchain.</span></div><div class="arrow" aria-hidden="true">→</div>
+<div class="step"><b>Shielded pool</b><br><span class="muted">Transfers hide sender, amount and recipient behind ZK proofs.</span></div><div class="arrow" aria-hidden="true">→</div>
+<div class="step"><b>Unshield (burn)</b><br><span class="muted">Funds exit to an EVM address. This boundary is visible too.</span></div>
+</div>
+<table><caption class="muted">Who can see what</caption><tr><th scope="col">Who</th><th scope="col">Sees sender / amount / recipient?</th><th scope="col">Notes</th></tr>
+<tr><td>Public observer</td><td><span class="no">No</span> (inside pool)</td><td>Sees shield/unshield boundary addresses only</td></tr>
+<tr><td>Recipient</td><td><span class="yes">Own payment only</span></td><td>Via their Pay Address keys; not others' payments</td></tr>
+<tr><td>Proving / transaction service</td><td><span class="part">Metadata of submitted witness</span></td><td>Generates proofs; <b>cannot steal funds</b> — spending keys stay with the user</td></tr>
+<tr><td>Indexer</td><td><span class="part">Discovery routing</span></td><td>Discovery key is registered to route incoming payments — a real privacy trade-off to know about</td></tr>
+<tr><td>Auditor (with salt)</td><td><span class="yes">Only the disclosed payment</span></td><td>Selective disclosure, as demonstrated above</td></tr>
+</table>
+<h3>Leaks even shielded payments can't hide</h3>
+<ul class="tight">
+<li><b>Timing &amp; amount correlation at the boundaries</b> — shielding exactly 2,500 USDT and unshielding 2,499 an hour later is a fingerprint. Vary amounts and timing.</li>
+<li><b>Address reuse</b> — one Pay Address for everything links your counterparties socially, even if the chain can't.</li>
+<li><b>The counterparty</b> — the person you pay knows they were paid. Privacy is against the public, not against each other.</li>
+<li><b>Network metadata</b> — your IP and RPC provider see you interact with the app.</li>
+</ul>
+<p class="muted">Privacy ≠ invisibility. ShieldLens teaches the boundary instead of overselling it — that's what makes private payments usable by real teams.</p></section>
+
+<section class="card" aria-labelledby="h-vs"><h2 id="h-vs">Public transfer vs shielded payment</h2>
+<table><caption class="muted">What changes when payroll goes shielded</caption><tr><th scope="col"></th><th scope="col">Normal ERC-20 transfer</th><th scope="col">AnomaPay shielded</th></tr>
+<tr><td>Salary amount</td><td>Public forever</td><td>Hidden in pool</td></tr>
+<tr><td>Who got paid</td><td>Public forever</td><td>Hidden in pool</td></tr>
+<tr><td>Auditability</td><td>Everyone audits everything</td><td>Selective disclosure per payment</td></tr>
+<tr><td>Entry / exit</td><td>—</td><td>Boundary addresses visible (honest limit)</td></tr></table>
+<p class="muted">Roadmap: connect the full SDK flow (mint → transfer → burn on BSC) once backend/indexer endpoints open to third parties; payment links and payroll batch import are already prototyped above.</p></section>
+
+<footer class="muted"><small>ShieldLens — built for the BNB Chain Privacy Hackathon, AnomaPay track (“Onchain Privacy Made Easy”).
+Simulation layer: WebCrypto commitments. Real integration: Pay Address generation/validation matching
+@anomaorg/anoma-app-sdk 2.0.1, cross-validated by automated tests in the repo.
+No funds move in this demo; generated addresses are ephemeral and must not receive real funds.</small></footer>
+</main>
+<script src="pay-address.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const enc=new TextEncoder();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function sha(s){const h=await crypto.subtle.digest('SHA-256',enc.encode(s));return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+const commitOf=p=>sha(['shieldlens/v1',p.to,p.amt,p.memo,p.salt].join('|'));
+const SCENARIOS={
+ payroll:{story:'A DAO pays three contributors. On a public chain, every salary is visible to competitors and colleagues. Shielded: the chain shows three commitments; each person sees only their own pay; finance can disclose one payment to an auditor. Edit any row, add people, or import a CSV.',
+  batch:[['alice.pay','2,500 USDT','December salary'],['bob.pay','1,800 USDT','December salary'],['carol.pay','3,200 USDT','December salary + bonus']]},
+ gift:{story:'You send a birthday gift. The amount is between you and them — not a public signal for everyone watching the wallet.',
+  batch:[['mom.pay','100 USDT','Happy birthday!']]},
+ agent:{story:'An AI agent pays for data and compute per task. Shielded payouts hide its strategy, suppliers and spend from competitors copying its workflow.',
+  batch:[['data-provider.pay','12 USDT','Market data — task #4821'],['compute.pay','7 USDT','GPU minutes — task #4821']]}
+};
+let scenario='payroll',payments=[];
+function rowEl(vals){
+ const d=document.createElement('div');d.className='payrow';
+ d.innerHTML=`<input class="r-to" aria-label="Recipient" value="${esc(vals[0])}">
+ <input class="r-amt" aria-label="Amount" value="${esc(vals[1])}">
+ <input class="r-memo" aria-label="Memo" value="${esc(vals[2])}">
+ <button class="ghost rm" aria-label="Remove payment">✕</button>`;
+ d.querySelector('.rm').onclick=()=>{if($('rows').children.length>1){d.remove();syncShieldLabel();}};
+ return d;}
+function setRows(batch){$('rows').innerHTML='';batch.forEach(r=>$('rows').appendChild(rowEl(r)));syncShieldLabel();}
+function readRows(){return [...$('rows').children].map(d=>[
+ d.querySelector('.r-to').value.trim(),d.querySelector('.r-amt').value.trim(),d.querySelector('.r-memo').value.trim()]);}
+function syncShieldLabel(){const n=$('rows').children.length;
+ $('shieldBtn').textContent=n>1?`Shield all ${n} payments 🔒`:'Shield it 🔒';}
+function setScenario(s){scenario=s;
+ document.querySelectorAll('.scenario').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===s)));
+ $('story').textContent=SCENARIOS[s].story;setRows(SCENARIOS[s].batch);}
+document.querySelectorAll('.scenario').forEach(b=>b.onclick=()=>setScenario(b.dataset.s));
+$('addRow').onclick=()=>{$('rows').appendChild(rowEl(['new.pay','100 USDT','']));syncShieldLabel();};
+$('csvBtn').onclick=()=>{
+ const rows=$('csv').value.split('\n').map(l=>l.trim()).filter(Boolean)
+  .map(l=>l.split(',').map(x=>x.trim())).filter(r=>r.length>=2)
+  .map(r=>[r[0],r[1],r.slice(2).join(', ')]);
+ if(!rows.length){$('shieldMsg').innerHTML='<span class="bad">No valid CSV rows (need recipient,amount[,memo]).</span>';return;}
+ setRows(rows);$('shieldMsg').innerHTML=`<span class="ok">Imported ${rows.length} payment(s).</span>`;};
+async function makePayment(to,amt,memo){
+ const salt=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+ const p={to,amt,memo,salt};p.commit=await commitOf(p);return p;}
+async function shield(){
+ const rows=readRows().filter(r=>r[0]&&r[1]);
+ if(!rows.length){$('shieldMsg').innerHTML='<span class="bad">Add at least one recipient and amount.</span>';return;}
+ payments=[];for(const r of rows)payments.push(await makePayment(r[0],r[1],r[2]));
+ $('shieldMsg').textContent='';
+ $('obsList').innerHTML=payments.map((p,i)=>`<p>Payment ${i+1}: <code>commitment 0x${p.commit.slice(0,24)}…</code></p>`).join('')
+  +`<p class="muted">${payments.length} commitment(s) onchain · total amount, names and memos: not visible.</p>`;
+ const opts=payments.map((p,i)=>`<option value="${i}">${esc(p.to)} — ${esc(p.memo)}</option>`).join('');
+ $('recSel').innerHTML=opts;$('audSel').innerHTML=opts;syncRecipient();syncAuditor();
+ $('result').classList.remove('hidden');showView('obs');}
+$('shieldBtn').onclick=async()=>{await shield();
+ $('result').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};
+function showView(v){['obs','rec','aud'].forEach(x=>$(x).classList.toggle('hidden',x!==v));
+ document.querySelectorAll('.viewBtn').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));}
+document.querySelectorAll('.viewBtn').forEach(b=>b.onclick=()=>showView(b.dataset.v));
+function syncRecipient(){const p=payments[+$('recSel').value];if(!p)return;
+ $('recText').innerHTML=`📩 <b>${esc(p.to)}</b> received <b>${esc(p.amt)}</b> — “${esc(p.memo)}”.<br><span class="muted">Commitment 0x${p.commit.slice(0,24)}… · Only sender and recipient can see these details.</span>`;}
+$('recSel').onchange=syncRecipient;
+function syncAuditor(){const p=payments[+$('audSel').value];if(!p)return;
+ $('audAmt').value=p.amt;$('audSalt').value='';$('verdict').textContent='';}
+$('audSel').onchange=syncAuditor;
+$('revealBtn').onclick=()=>{const p=payments[+$('audSel').value];if(p)$('audSalt').value=p.salt;};
+$('verifyBtn').onclick=async()=>{const p=payments[+$('audSel').value];if(!p)return;
+ const again=await commitOf({to:p.to,amt:$('audAmt').value,memo:p.memo,salt:$('audSalt').value.trim()});
+ $('verdict').innerHTML=again===p.commit
+  ?'<span class="ok">✅ Verified — disclosure matches the onchain commitment. No other payment was revealed.</span>'
+  :'<span class="bad">❌ Mismatch — amount or salt was altered. The commitment catches it.</span>';};
+$('receiptBtn').onclick=async()=>{const p=payments[+$('audSel').value];if(!p)return;
+ const receipt=JSON.stringify({type:'shieldlens-selective-disclosure',version:1,recipient:p.to,amount:p.amt,memo:p.memo,salt:p.salt,commitment:'0x'+p.commit,verify:'sha256("shieldlens/v1|recipient|amount|memo|salt") == commitment'},null,2);
+ try{await navigator.clipboard.writeText(receipt);$('receiptMsg').textContent='Receipt copied.';}
+ catch(e){$('receiptMsg').textContent='Copy failed — receipt: '+receipt;}};
+$('receiptVerifyBtn').onclick=async()=>{
+ let r;try{r=JSON.parse($('receiptIn').value);}catch(e){
+  $('receiptVerdict').innerHTML='<span class="bad">❌ Not valid JSON.</span>';return;}
+ if(!r.recipient||!r.amount||!r.salt||!r.commitment){
+  $('receiptVerdict').innerHTML='<span class="bad">❌ Receipt is missing recipient/amount/salt/commitment.</span>';return;}
+ const again='0x'+await commitOf({to:r.recipient,amt:r.amount,memo:r.memo||'',salt:r.salt});
+ $('receiptVerdict').innerHTML=again===r.commitment
+  ?`<span class="ok">✅ Receipt verified — ${esc(r.recipient)} was paid ${esc(r.amount)} (${esc(r.memo||'')}), and this disclosure reveals nothing about any other payment.</span>`
+  :'<span class="bad">❌ Receipt does not match its commitment — it was altered.</span>';};
+// --- Real AnomaPay Pay Address (pay-address.js; SDK 2.0.1 derivation) ---
+const SAMPLE='4aG9FM2bHVwj7p41Q8Q8iZhDCZqxkWAgWrDLfMFM75hpw96VAT2cZ9BsWrCJ9fpiKevFLDE2TgkcF1J4BXbjSpKcwg122XtiDLgvFj4sPpBoVPtg7LRVSXX7QuaQmfBZRoWqGar4PXZV3N9b8izk8bz6sFqWWkoeS2h4UVnYFwpFhZJxCVokKzNf';
+const hex=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join('');
+function checkPay(){
+ const s=$('pay').value.trim();
+ const d=window.ShieldLensPay.decodePayAddress(s);
+ if(!d){$('payVerdict').innerHTML='<span class="bad">❌ Invalid Pay Address — wrong length, non-base58 characters, or CRC32 mismatch. The checksum catches typos before money moves.</span>';
+  $('payBreakdown').innerHTML='';return false;}
+ $('payVerdict').innerHTML='<span class="ok">✅ Valid Pay Address — 135 bytes, CRC32 matches (same integrity check as SDK isValidPayAddress).</span>';
+ const seg=(name,b)=>`<tr><td>${name}</td><td>${b.length} B</td><td><code>${hex(b).slice(0,16)}…</code></td></tr>`;
+ $('payBreakdown').innerHTML=`<table><caption class="muted">Decoded segments (public keys only)</caption>
+ <tr><th scope="col">Segment</th><th scope="col">Size</th><th scope="col">Value</th></tr>
+ ${seg('Authority public key',d.authorityPublicKey)}${seg('Discovery public key',d.discoveryPublicKey)}
+ ${seg('Encryption public key',d.encryptionPublicKey)}${seg('Nullifier key commitment',d.nullifierKeyCommitment)}
+ <tr><td>CRC32 checksum</td><td>4 B</td><td><code>0x${d.crc32.toString(16).padStart(8,'0')}</code></td></tr></table>`;
+ return true;}
+$('checkBtn').onclick=checkPay;
+$('sampleBtn').onclick=()=>{$('pay').value=SAMPLE;checkPay();};
+$('genBtn').onclick=async()=>{$('genBtn').disabled=true;$('payVerdict').textContent='Generating…';
+ try{$('pay').value=await window.ShieldLensPay.generatePayAddress();checkPay();
+  $('payVerdict').innerHTML+=' <span class="muted">Freshly generated in your browser; private keys already discarded — demo only, do not receive real funds here.</span>';}
+ catch(e){$('payVerdict').innerHTML='<span class="bad">Generation failed: '+esc(e.message)+'</span>';}
+ $('genBtn').disabled=false;};
+$('tamperBtn').onclick=()=>{const s=($('pay').value.trim()||SAMPLE);const i=Math.floor(s.length/2);
+ $('pay').value=s.slice(0,i)+(s[i]==='1'?'2':'1')+s.slice(i+1);checkPay();};
+$('copyPayBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('pay').value.trim());
+ $('copyPayMsg').textContent='Copied.';}catch(e){$('copyPayMsg').textContent='Copy failed.';}};
+(function anatomy(){const parts=[['Authority key',33,'#f0b90b'],['Discovery key',33,'#2ebd85'],['Encryption key',33,'#8ab4ff'],['Nullifier commitment',32,'#c792ea'],['CRC32',4,'#f6465d']];
+ $('anatomy').innerHTML=parts.map(p=>`<div style="flex:${p[1]};background:${p[2]}" title="${p[0]} — ${p[1]} bytes">${p[1]}B</div>`).join('');
+ $('anatomyLegend').innerHTML=parts.map(p=>`<span class="pill">${p[0]} · ${p[1]} bytes</span>`).join('')+'<br>135 bytes total → base58 → 184 characters. No 0x address, no public balance to watch.';})();
+// --- Guided tour ---
+let tourTimers=[];
+function stopTour(){tourTimers.forEach(clearTimeout);tourTimers=[];$('tourStop').hidden=true;}
+$('tourStop').onclick=()=>{stopTour();$('tourMsg').textContent='Tour stopped.';};
+$('tourBtn').onclick=()=>{
+ stopTour();$('tourStop').hidden=false;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const go=(el,msg)=>()=>{$(el).scrollIntoView({behavior:reduced?'auto':'smooth',block:'start'});$('tourMsg').textContent=msg;};
+ const steps=[
+  [0,()=>{setScenario('payroll');go('h-scenario','Step 1/6 — A team payroll that would be public on a normal chain.')();}],
+  [2500,async()=>{await shield();go('result','Step 2/6 — Shielded. The public observer sees only commitments.')();}],
+  [6000,()=>{showView('rec');go('result','Step 3/6 — Each recipient sees only their own pay.')();}],
+  [9500,()=>{showView('aud');$('revealBtn').click();$('verifyBtn').click();
+    go('result','Step 4/6 — Selective disclosure: an auditor verifies one payment, nothing else.')();}],
+  [13500,async()=>{$('pay').value=await window.ShieldLensPay.generatePayAddress();checkPay();
+    go('h-pay','Step 5/6 — A real AnomaPay Pay Address, generated in your browser just now.')();}],
+  [17500,()=>{go('h-trust','Step 6/6 — Honest limits: boundaries are visible, provers see metadata, funds stay yours.')();
+    stopTour();}]
+ ];
+ tourTimers=steps.map(([t,fn])=>setTimeout(fn,t));};
+// --- Deep-link states (screenshots / video / sharing) ---
+setScenario('payroll');
+(async()=>{const q=new URLSearchParams(location.search);
+ if(q.get('scenario')&&SCENARIOS[q.get('scenario')])setScenario(q.get('scenario'));
+ if(q.get('shield')==='1'){await shield();if(q.get('view'))showView(q.get('view'));
+  if(q.get('view')==='aud'){$('revealBtn').click();await $('verifyBtn').onclick();}}
+ if(q.get('pay')==='sample'){$('pay').value=SAMPLE;checkPay();}
+ if(q.get('pay')==='generate'){$('pay').value=await window.ShieldLensPay.generatePayAddress();checkPay();}
+})();
+</script></body></html>
