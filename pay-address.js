@@ -61,7 +61,9 @@
   }
 
   function base58Decode(str) {
-    if (typeof str !== 'string' || str.length === 0) return null;
+    // Cap: decoding is O(n^2); an uncapped exported primitive is a
+    // tab-freeze waiting for a hostile paste.
+    if (typeof str !== 'string' || str.length === 0 || str.length > 1000) return null;
     var zeros = 0;
     while (zeros < str.length && str[zeros] === '1') zeros++;
     var bytes = [0];
@@ -176,8 +178,11 @@
     var want = [['authorityPublicKey', 33], ['discoveryPublicKey', 33],
       ['encryptionPublicKey', 33], ['nullifierKeyCommitment', 32]];
     for (var i = 0; i < want.length; i++) {
-      if (!keys[want[i][0]] || keys[want[i][0]].length !== want[i][1]) {
-        throw new Error(want[i][0] + ' must be ' + want[i][1] + ' bytes');
+      var seg = keys && keys[want[i][0]];
+      // Require real bytes: a 33-char string or [258,-1,2.9] would
+      // otherwise silently encode as wrapped/truncated garbage.
+      if (!(seg instanceof Uint8Array) || seg.length !== want[i][1]) {
+        throw new Error(want[i][0] + ' must be a ' + want[i][1] + '-byte Uint8Array');
       }
     }
     var body = concatBytes([
@@ -268,7 +273,15 @@
    * Returns only the public address; private keys never leave this function.
    */
   function generatePayAddress() {
-    return Promise.all([derivePrivateKey(), derivePrivateKey(), derivePrivateKey(), derivePrivateKey()])
+    var derived = [];
+    var track = function (p) {
+      return p.then(function (k) { derived.push(k); return k; });
+    };
+    return Promise.all([track(derivePrivateKey()), track(derivePrivateKey()),
+                        track(derivePrivateKey()), track(derivePrivateKey())])
+      .catch(function (err) {
+        derived.forEach(function (p) { p.fill(0); }); throw err;
+      })
       .then(function (privs) {
         // Wipe on every path, including secp256k1PublicKey throwing.
         return global.crypto.subtle.digest('SHA-256', privs[3]).then(function (cnk) {
