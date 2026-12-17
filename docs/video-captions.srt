@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:20,000
+Paying your team onchain publishes every salary — to colleagues, to competitors, forever. AnomaPay's shielded pool fixes that. But what does it actually hide? ShieldLens lets you see it.
+
+2
+00:00:20,000 --> 00:00:50,000
+Three contributors, shielded. The public chain sees only commitments — no names, no amounts, no memos.
+
+3
+00:00:50,000 --> 00:01:15,000
+Alice sees her own pay. Bob sees his. Nobody sees a colleague's salary.
+
+4
+00:01:15,000 --> 00:01:45,000
+Privacy isn't invisibility. Finance discloses one payment to an auditor, who verifies it against the commitment. Change the amount — verification fails. One payment revealed, the rest stay private.
+
+5
+00:01:45,000 --> 00:02:10,000
+This Pay Address was just generated in the browser with the same key derivation as the official AnomaPay SDK — 135 bytes, validated against the SDK in our automated tests. Tamper one character and the checksum rejects it before money moves.
+
+6
+00:02:10,000 --> 00:02:30,000
+And the honest limits: shield and unshield addresses are visible; the prover sees metadata but can never steal funds. ShieldLens — onchain privacy, made easy to see. Built for the BNB Chain Privacy Hackathon, AnomaPay track.
