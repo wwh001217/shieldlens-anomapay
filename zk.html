@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShieldLens ZK demo — prove balance ≥ amount without revealing either</title>
+<meta name="description" content="Educational Groth16 demo: Poseidon commitments + range check. Not AnomaPay ARM, demo-only trusted setup.">
+<style>
+body{font-family:system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem;line-height:1.55}
+.card{border:1px solid #8884;border-radius:12px;padding:1rem 1.25rem;margin:1rem 0}
+.warn{border-color:#c90;background:#c901}
+label{display:block;margin:.6rem 0}input{width:100%;padding:.5rem;font-size:1rem;box-sizing:border-box}
+button{padding:.6rem 1.2rem;font-size:1rem;cursor:pointer;margin-right:.5rem}
+code,pre{overflow-wrap:anywhere;white-space:pre-wrap}
+.muted{opacity:.75}
+</style>
+</head>
+<body>
+<p><a href="index.html">← Back to ShieldLens</a></p>
+<h1>ZK demo: prove “balance ≥ amount” without revealing either</h1>
+
+<div class="card warn">
+<p><strong>Honest labels first.</strong> This is a <strong>generic Groth16
+educational demo</strong> (circom + snarkjs, Poseidon commitments, 64-bit
+range check). It is <strong>not AnomaPay</strong>, not the ARM/resource
+machine, and proves nothing about any real account or funds. The proving
+key comes from a <strong>single-party trusted setup done for this demo
+only</strong> — whoever ran it could forge proofs, so never use it for
+anything real. Circuit source: <a href="zk/balance-gte-amount.circom">zk/balance-gte-amount.circom</a>;
+rebuild steps: <a href="zk/README.md">zk/README.md</a>.</p>
+<p class="muted">This page is separate from the main demo on purpose: the
+main page stays ~82&nbsp;KB with zero network requests. Only if you open
+this page does your browser load snarkjs (pinned 0.8.1 from a CDN,
+SRI-checked; GPL-3.0, so it is not vendored into this MIT repo) plus the
+circuit artifacts in <code>zk/</code> (~1.8&nbsp;MB wasm + ~0.6&nbsp;MB
+proving key). Your balance/amount/salts never leave the tab.</p>
+</div>
+
+<div class="card">
+<h2>1 · Your private inputs (stay in this tab)</h2>
+<label>Balance <input id="balance" type="number" min="0" value="5000"></label>
+<label>Amount to pay <input id="amount" type="number" min="0" value="1800"></label>
+<p class="muted">Salts are generated randomly in your browser each run, so
+the commitments below reveal nothing about the values. Try amount &gt;
+balance: proving must fail — no valid witness exists.</p>
+<button id="proveBtn">Generate proof</button>
+<p id="proveMsg" aria-live="polite"></p>
+</div>
+
+<div class="card">
+<h2>2 · What a verifier sees</h2>
+<p>Only two Poseidon commitments and the proof. No balance, no amount.</p>
+<pre id="publicOut">(no proof yet)</pre>
+<button id="verifyBtn" disabled>Verify proof</button>
+<p id="verifyMsg" aria-live="polite"></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/snarkjs@0.8.1/build/snarkjs.min.js"
+        integrity="sha384-8xPHTiGrh/3SDfQlcJWcJuxWeydqSbTAEHkxpU80N/5OGNgyWyZGUHLS3DVa9H9B"
+        crossorigin="anonymous"></script>
+<script>
+const $ = id => document.getElementById(id);
+let lastProof = null, lastPublic = null;
+function randomSalt() {
+  const a = new Uint32Array(4); crypto.getRandomValues(a);
+  return (BigInt(a[0]) << 96n | BigInt(a[1]) << 64n | BigInt(a[2]) << 32n | BigInt(a[3])).toString();
+}
+$("proveBtn").addEventListener("click", async () => {
+  $("proveMsg").textContent = "Proving… (first run downloads the circuit artifacts)";
+  $("verifyBtn").disabled = true; lastProof = null;
+  try {
+    const input = {
+      balance: $("balance").value, amount: $("amount").value,
+      saltBalance: randomSalt(), saltAmount: randomSalt()
+    };
+    const t0 = performance.now();
+    const { proof, publicSignals } = await snarkjs.groth16.fullProve(
+      input, "zk/balance-gte-amount.wasm", "zk/balance_final.zkey");
+    lastProof = proof; lastPublic = publicSignals;
+    $("proveMsg").textContent = "Proof generated in " +
+      Math.round(performance.now() - t0) + " ms.";
+    $("publicOut").textContent =
+      "balCommitment = " + publicSignals[0] + "\n" +
+      "amtCommitment = " + publicSignals[1] + "\n" +
+      "proof.pi_a[0] = " + proof.pi_a[0].slice(0, 40) + "…";
+    $("verifyBtn").disabled = false;
+  } catch (e) {
+    $("proveMsg").textContent = "Proving failed — as it must when amount > balance " +
+      "(the range check has no valid witness). Detail: " + e.message;
+    $("publicOut").textContent = "(no proof — nothing for a verifier to accept)";
+  }
+});
+$("verifyBtn").addEventListener("click", async () => {
+  $("verifyMsg").textContent = "Verifying…";
+  try {
+    const vkey = await (await fetch("zk/verification_key.json")).json();
+    const ok = await snarkjs.groth16.verify(vkey, lastPublic, lastProof);
+    $("verifyMsg").textContent = ok
+      ? "✅ Proof verified: balance ≥ amount, values never revealed."
+      : "❌ Proof rejected.";
+  } catch (e) {
+    $("verifyMsg").textContent = "Verification error: " + e.message;
+  }
+});
+</script>
+</body>
+</html>
