@@ -1,13 +1,11 @@
 # Screenshot plan
 
-No headless Chrome was available in the build environment, so screenshots
-are captured after deployment (or on any machine with Chrome) with one
-command — the demo's deep-link states make every shot deterministic:
-
-```bash
-./scripts/capture-screenshots.sh            # serves locally, writes docs/screenshots/
-DEMO_URL=https://<demo> ./scripts/capture-screenshots.sh
-```
+Status: **not yet captured** — no screenshot files are in this repo yet,
+and the capture script referenced in an earlier draft does not exist.
+Capture manually on any machine with Chrome: open the live demo (or a
+local `python3 -m http.server 8000`), append each deep link below, and
+save the shots as `docs/screenshots/<name>.png`. The deep-link states
+make every shot deterministic.
 
 | Shot | Deep link | Shows |
 |---|---|---|
